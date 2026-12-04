@@ -104,6 +104,10 @@ class GithubServiceTest extends TestCase
 
         $stats = $service->calculateStats($profile, $repos, $events, 2026);
 
+        $this->assertSame('90_days', $stats['period']);
+        $this->assertSame('90_days', $stats['contributions']['period']);
+        $this->assertSame('90_days', $stats['commit_hours']['period']);
+        $this->assertSame('90_days', $stats['streak']['period']);
         $this->assertSame('budi-dev', $stats['profile']['username']);
         $this->assertSame('Budi Santoso', $stats['profile']['name']);
         $this->assertSame(2026, $stats['profile']['year']);
@@ -223,5 +227,129 @@ class GithubServiceTest extends TestCase
         $this->assertSame(0, $stats['streak']['longest_days']);
         $this->assertNull($stats['top_repo']);
         $this->assertSame('Penjelajah Baru', $stats['persona']['title']);
+    }
+
+    public function test_get_wrapped_uses_graphql_contributions_collection_when_token_is_configured(): void
+    {
+        Cache::flush();
+        config(['services.github.token' => 'ghp_test_token']);
+
+        Http::fake([
+            'api.github.com/users/siti-dev' => Http::response([
+                'login' => 'siti-dev',
+                'name' => 'Siti Aminah',
+                'avatar_url' => 'https://example.com/siti.png',
+                'public_repos' => 3,
+                'followers' => 20,
+                'html_url' => 'https://github.com/siti-dev',
+            ], 200),
+            'api.github.com/users/siti-dev/repos*' => Http::response([
+                [
+                    'name' => 'wrapped-id',
+                    'full_name' => 'siti-dev/wrapped-id',
+                    'description' => 'Project utama',
+                    'html_url' => 'https://github.com/siti-dev/wrapped-id',
+                    'stargazers_count' => 12,
+                    'forks_count' => 3,
+                    'language' => 'PHP',
+                    'fork' => false,
+                ],
+            ], 200),
+            'api.github.com/graphql' => Http::response([
+                'data' => [
+                    'user' => [
+                        'contributionsCollection' => [
+                            'totalCommitContributions' => 420,
+                            'totalPullRequestContributions' => 18,
+                            'totalIssueContributions' => 7,
+                            'totalPullRequestReviewContributions' => 5,
+                            'contributionCalendar' => [
+                                'totalContributions' => 450,
+                                'weeks' => [
+                                    [
+                                        'contributionDays' => [
+                                            ['date' => '2026-01-10', 'contributionCount' => 3],
+                                            ['date' => '2026-01-11', 'contributionCount' => 5],
+                                            ['date' => '2026-01-12', 'contributionCount' => 2],
+                                            ['date' => '2026-01-13', 'contributionCount' => 4],
+                                            ['date' => '2026-01-15', 'contributionCount' => 1],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                            'commitContributionsByRepository' => [
+                                [
+                                    'repository' => ['nameWithOwner' => 'siti-dev/wrapped-id'],
+                                    'contributions' => [
+                                        'nodes' => [
+                                            // 01:00Z = 08:00 WIB
+                                            ['occurredAt' => '2026-01-10T01:00:00Z', 'commitCount' => 6],
+                                            // 00:30Z = 07:30 WIB
+                                            ['occurredAt' => '2026-01-11T00:30:00Z', 'commitCount' => 10],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $stats = (new GithubService)->getWrapped('siti-dev', 2026);
+
+        $this->assertSame('year', $stats['period']);
+        $this->assertSame('year', $stats['contributions']['period']);
+        $this->assertSame('year', $stats['commit_hours']['period']);
+        $this->assertSame('year', $stats['streak']['period']);
+
+        $this->assertSame(450, $stats['contributions']['total']);
+        $this->assertSame(420, $stats['contributions']['commits']);
+        $this->assertSame(18, $stats['contributions']['pull_requests']);
+        $this->assertSame(7, $stats['contributions']['issues']);
+        $this->assertSame(5, $stats['contributions']['active_days']);
+
+        $this->assertSame(7, $stats['commit_hours']['favorite_hour']);
+        $this->assertSame('Pagi', $stats['commit_hours']['favorite_period']);
+
+        $this->assertSame(4, $stats['streak']['longest_days']);
+        $this->assertSame('2026-01-10', $stats['streak']['longest_start']);
+        $this->assertSame('2026-01-13', $stats['streak']['longest_end']);
+
+        $this->assertSame(16, $stats['top_repo']['recent_activity']);
+        $this->assertSame('Arsitek Fajar', $stats['persona']['title']);
+    }
+
+    public function test_get_wrapped_falls_back_to_events_api_when_graphql_fails(): void
+    {
+        Cache::flush();
+        config(['services.github.token' => 'ghp_invalid_token']);
+
+        Http::fake([
+            'api.github.com/users/fallback-user' => Http::response([
+                'login' => 'fallback-user',
+                'name' => 'Fallback User',
+                'avatar_url' => 'https://example.com/fb.png',
+                'public_repos' => 1,
+                'followers' => 2,
+                'html_url' => 'https://github.com/fallback-user',
+            ], 200),
+            'api.github.com/users/fallback-user/repos*' => Http::response([], 200),
+            'api.github.com/graphql' => Http::response(['message' => 'Bad credentials'], 401),
+            'api.github.com/users/fallback-user/events/public*' => Http::response([
+                [
+                    'type' => 'PushEvent',
+                    'created_at' => '2026-10-01T10:00:00Z',
+                    'repo' => ['name' => 'fallback-user/demo'],
+                    'payload' => ['size' => 2, 'commits' => [['sha' => 'a'], ['sha' => 'b']]],
+                ],
+            ], 200),
+        ]);
+
+        $stats = (new GithubService)->getWrapped('fallback-user', 2026);
+
+        $this->assertSame('90_days', $stats['period']);
+        $this->assertSame('90_days', $stats['contributions']['period']);
+        $this->assertSame(2, $stats['contributions']['total']);
     }
 }

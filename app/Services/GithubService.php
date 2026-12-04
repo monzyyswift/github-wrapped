@@ -69,9 +69,12 @@ class GithubService
 
             $profile = $this->fetchProfile($cleanUsername);
             $repos = $this->fetchRepositories($cleanUsername);
-            $events = $this->fetchPublicEvents($cleanUsername);
+            $graphqlCollection = $this->hasToken()
+                ? $this->fetchContributionsGraphQL($cleanUsername, $targetYear)
+                : null;
+            $events = $graphqlCollection === null ? $this->fetchPublicEvents($cleanUsername) : [];
 
-            $payload = $this->calculateStats($profile, $repos, $events, $targetYear);
+            $payload = $this->calculateStats($profile, $repos, $events, $targetYear, $graphqlCollection);
 
             WrappedSnapshot::updateOrCreate(
                 ['username' => $normalized, 'year' => $targetYear],
@@ -88,19 +91,41 @@ class GithubService
      * @param  array<string, mixed>  $profile
      * @param  array<int, array<string, mixed>>  $repos
      * @param  array<int, array<string, mixed>>  $events
+     * @param  array<string, mixed>|null  $graphqlCollection
      * @return array<string, mixed>
      */
-    public function calculateStats(array $profile, array $repos, array $events, int $year): array
-    {
-        $yearEvents = $this->filterEventsForYear($events, $year);
-        $contributionStats = $this->computeContributions($yearEvents);
+    public function calculateStats(
+        array $profile,
+        array $repos,
+        array $events,
+        int $year,
+        ?array $graphqlCollection = null,
+    ): array {
+        $period = $graphqlCollection !== null ? 'year' : '90_days';
         $languages = $this->computeLanguages($repos);
-        $commitHours = $this->computeCommitHours($yearEvents);
-        $streak = $this->computeStreak($yearEvents);
-        $topRepo = $this->computeTopRepo($repos, $yearEvents);
+
+        if ($graphqlCollection !== null) {
+            $contributionStats = $this->computeContributionsFromGraphQL($graphqlCollection);
+            $commitHours = $this->computeCommitHoursFromGraphQL($graphqlCollection);
+            $streak = $this->computeStreakFromGraphQL($graphqlCollection);
+            $activityByRepo = $this->extractRepoActivityFromGraphQL($graphqlCollection);
+        } else {
+            $yearEvents = $this->filterEventsForYear($events, $year);
+            $contributionStats = $this->computeContributions($yearEvents);
+            $commitHours = $this->computeCommitHours($yearEvents);
+            $streak = $this->computeStreak($yearEvents);
+            $activityByRepo = $this->extractRepoActivityFromEvents($yearEvents);
+        }
+
+        $contributionStats['period'] = $period;
+        $commitHours['period'] = $period;
+        $streak['period'] = $period;
+
+        $topRepo = $this->computeTopRepo($repos, $activityByRepo);
         $persona = $this->determinePersona($contributionStats, $languages, $commitHours, $streak, $topRepo);
 
         return [
+            'period' => $period,
             'profile' => [
                 'username' => $profile['login'] ?? '',
                 'name' => ($profile['name'] ?? null) ?: ($profile['login'] ?? ''),
@@ -229,6 +254,97 @@ class GithubService
         if ($response->failed()) {
             throw GithubApiException::unavailable();
         }
+    }
+
+    private function hasToken(): bool
+    {
+        $token = config('services.github.token');
+
+        return is_string($token) && trim($token) !== '';
+    }
+
+    /**
+     * Fetch full-year contribution stats via GitHub GraphQL API.
+     * Returns null when fallback to REST Events API should be used.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws GithubApiException
+     */
+    private function fetchContributionsGraphQL(string $username, int $year): ?array
+    {
+        $from = CarbonImmutable::create($year, 1, 1, 0, 0, 0, self::TIMEZONE)->toIso8601String();
+        $to = CarbonImmutable::create($year, 12, 31, 23, 59, 59, self::TIMEZONE)->toIso8601String();
+
+        $query = <<<'GRAPHQL'
+        query($login: String!, $from: DateTime!, $to: DateTime!) {
+          user(login: $login) {
+            contributionsCollection(from: $from, to: $to) {
+              totalCommitContributions
+              totalPullRequestContributions
+              totalIssueContributions
+              totalPullRequestReviewContributions
+              contributionCalendar {
+                totalContributions
+                weeks {
+                  contributionDays {
+                    date
+                    contributionCount
+                  }
+                }
+              }
+              commitContributionsByRepository(maxRepositories: 25) {
+                repository {
+                  nameWithOwner
+                }
+                contributions(first: 100) {
+                  nodes {
+                    occurredAt
+                    commitCount
+                  }
+                }
+              }
+            }
+          }
+        }
+        GRAPHQL;
+
+        try {
+            $response = $this->client()->post(self::API_BASE.'/graphql', [
+                'query' => $query,
+                'variables' => [
+                    'login' => $username,
+                    'from' => $from,
+                    'to' => $to,
+                ],
+            ]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if ($response->status() === 403 || $response->status() === 429) {
+            throw GithubApiException::rateLimited();
+        }
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $body = $response->json() ?? [];
+        $errors = $body['errors'] ?? [];
+        if (is_array($errors) && $errors !== []) {
+            foreach ($errors as $error) {
+                if (($error['type'] ?? '') === 'NOT_FOUND') {
+                    throw GithubApiException::notFound($username);
+                }
+            }
+
+            return null;
+        }
+
+        $collection = $body['data']['user']['contributionsCollection'] ?? null;
+
+        return is_array($collection) ? $collection : null;
     }
 
     private function client(): PendingRequest
@@ -388,6 +504,86 @@ class GithubService
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $collection
+     * @return array<string, int>
+     */
+    private function computeContributionsFromGraphQL(array $collection): array
+    {
+        $activeDays = 0;
+        $weeks = $collection['contributionCalendar']['weeks'] ?? [];
+
+        foreach ($weeks as $week) {
+            foreach ($week['contributionDays'] ?? [] as $day) {
+                if ((int) ($day['contributionCount'] ?? 0) > 0) {
+                    $activeDays++;
+                }
+            }
+        }
+
+        return [
+            'total' => (int) ($collection['contributionCalendar']['totalContributions'] ?? 0),
+            'commits' => (int) ($collection['totalCommitContributions'] ?? 0),
+            'pull_requests' => (int) ($collection['totalPullRequestContributions'] ?? 0),
+            'issues' => (int) ($collection['totalIssueContributions'] ?? 0),
+            'active_days' => $activeDays,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $collection
+     * @return array<string, mixed>
+     */
+    private function computeCommitHoursFromGraphQL(array $collection): array
+    {
+        $hours = array_fill(0, 24, 0);
+
+        foreach ($collection['commitContributionsByRepository'] ?? [] as $repoEntry) {
+            foreach ($repoEntry['contributions']['nodes'] ?? [] as $node) {
+                $occurredAt = $node['occurredAt'] ?? null;
+                if (! is_string($occurredAt) || $occurredAt === '') {
+                    continue;
+                }
+
+                $hour = (int) CarbonImmutable::parse($occurredAt)->setTimezone(self::TIMEZONE)->format('G');
+                $weight = max((int) ($node['commitCount'] ?? 1), 1);
+                $hours[$hour] += $weight;
+            }
+        }
+
+        $maxCount = max($hours);
+        $favoriteHour = $maxCount > 0 ? (int) array_search($maxCount, $hours, true) : null;
+
+        return [
+            'hours' => $hours,
+            'favorite_hour' => $favoriteHour,
+            'favorite_period' => $this->describeHourPeriod($favoriteHour),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $collection
+     * @return array<string, mixed>
+     */
+    private function computeStreakFromGraphQL(array $collection): array
+    {
+        $dates = [];
+
+        foreach ($collection['contributionCalendar']['weeks'] ?? [] as $week) {
+            foreach ($week['contributionDays'] ?? [] as $day) {
+                $date = $day['date'] ?? null;
+                if (is_string($date) && $date !== '' && (int) ($day['contributionCount'] ?? 0) > 0) {
+                    $dates[$date] = true;
+                }
+            }
+        }
+
+        $sortedDates = array_keys($dates);
+        sort($sortedDates);
+
+        return $this->computeLongestStreakFromDates($sortedDates);
+    }
+
     private function describeHourPeriod(?int $hour): string
     {
         if ($hour === null) {
@@ -430,16 +626,25 @@ class GithubService
             $dates[$date] = true;
         }
 
-        if ($dates === []) {
+        $sortedDates = array_keys($dates);
+        sort($sortedDates);
+
+        return $this->computeLongestStreakFromDates($sortedDates);
+    }
+
+    /**
+     * @param  array<int, string>  $sortedDates
+     * @return array<string, mixed>
+     */
+    private function computeLongestStreakFromDates(array $sortedDates): array
+    {
+        if ($sortedDates === []) {
             return [
                 'longest_days' => 0,
                 'longest_start' => null,
                 'longest_end' => null,
             ];
         }
-
-        $sortedDates = array_keys($dates);
-        sort($sortedDates);
 
         $longest = 1;
         $longestStart = $sortedDates[0];
@@ -474,17 +679,13 @@ class GithubService
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $repos
      * @param  array<int, array<string, mixed>>  $events
-     * @return array<string, mixed>|null
+     * @return array<string, int>
      */
-    private function computeTopRepo(array $repos, array $events): ?array
+    private function extractRepoActivityFromEvents(array $events): array
     {
-        if ($repos === []) {
-            return null;
-        }
+        $activityByRepo = [];
 
-        $eventCountsByRepo = [];
         foreach ($events as $event) {
             $repoName = $event['repo']['name'] ?? null;
             if (! is_string($repoName) || $repoName === '') {
@@ -499,7 +700,48 @@ class GithubService
                 $weight = max($commitListCount, $size, 1);
             }
 
-            $eventCountsByRepo[$repoName] = ($eventCountsByRepo[$repoName] ?? 0) + $weight;
+            $activityByRepo[$repoName] = ($activityByRepo[$repoName] ?? 0) + $weight;
+        }
+
+        return $activityByRepo;
+    }
+
+    /**
+     * @param  array<string, mixed>  $collection
+     * @return array<string, int>
+     */
+    private function extractRepoActivityFromGraphQL(array $collection): array
+    {
+        $activityByRepo = [];
+
+        foreach ($collection['commitContributionsByRepository'] ?? [] as $repoEntry) {
+            $repoName = $repoEntry['repository']['nameWithOwner'] ?? null;
+            if (! is_string($repoName) || $repoName === '') {
+                continue;
+            }
+
+            $total = 0;
+            foreach ($repoEntry['contributions']['nodes'] ?? [] as $node) {
+                $total += max((int) ($node['commitCount'] ?? 1), 1);
+            }
+
+            if ($total > 0) {
+                $activityByRepo[$repoName] = $total;
+            }
+        }
+
+        return $activityByRepo;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $repos
+     * @param  array<string, int>  $activityByRepo
+     * @return array<string, mixed>|null
+     */
+    private function computeTopRepo(array $repos, array $activityByRepo): ?array
+    {
+        if ($repos === []) {
+            return null;
         }
 
         $nonForkRepos = array_values(array_filter($repos, fn (array $repo): bool => empty($repo['fork'])));
@@ -512,7 +754,7 @@ class GithubService
             $fullName = $repo['full_name'] ?? '';
             $stars = (int) ($repo['stargazers_count'] ?? 0);
             $forks = (int) ($repo['forks_count'] ?? 0);
-            $activity = (int) ($eventCountsByRepo[$fullName] ?? 0);
+            $activity = (int) ($activityByRepo[$fullName] ?? 0);
 
             $score = ($stars * 3) + ($forks * 2) + $activity;
 
@@ -536,7 +778,7 @@ class GithubService
             'stars' => (int) ($bestRepo['stargazers_count'] ?? 0),
             'forks' => (int) ($bestRepo['forks_count'] ?? 0),
             'language' => $bestRepo['language'] ?? null,
-            'recent_activity' => (int) ($eventCountsByRepo[$bestFullName] ?? 0),
+            'recent_activity' => (int) ($activityByRepo[$bestFullName] ?? 0),
         ];
     }
 
