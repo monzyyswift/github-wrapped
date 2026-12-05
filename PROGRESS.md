@@ -1,8 +1,8 @@
 # PROGRESS
 
 ## Status
-Fase saat ini: 6/Share dan polish
-Terakhir diperbarui: 2026-12-06 05:54 WIB
+Fase saat ini: 6/Share dan polish (SELESAI)
+Terakhir diperbarui: 2026-12-06 05:58 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -20,14 +20,19 @@ Terakhir diperbarui: 2026-12-06 05:54 WIB
 - [x] Tambah log alasan fallback GraphQL → Events API (token kosong, error koneksi, HTTP error, error GraphQL, collection kosong) dan tes log untuk fallback 401 — file: `app/Services/GithubService.php`, `tests/Unit/GithubServiceTest.php`
 - [x] Verifikasi ulang jalur GraphQL live dengan `taylorotwell` (cache & snapshot dibersihkan): `period = "year"`, total kontribusi `17.329`, commit `6.547`, active days `311`, streak `76` — tidak ada fallback
 - [x] Pastikan tes cache tidak lagi memakai `GITHUB_TOKEN` asli dari `.env` (set token `null` di tes) — file: `tests/Unit/GithubServiceTest.php`
+- [x] Selesaikan tombol share kartu persona: Web Share API, salin link `/u/{username}` sebagai fallback, fallback `execCommand`, dan tidak menyalin saat share sheet dibatalkan — file: `resources/js/components/wrapped/cards/persona-card.tsx`
+- [x] Tambah meta tag OG/Twitter dinamis untuk halaman hasil dan error, favicon SVG baru, judul halaman, `theme-color`, `og:locale`, serta `noindex` untuk halaman error — file: `resources/views/app.blade.php`, `public/favicon.svg`
+- [x] Rapikan halaman error: judul spesifik per tipe error (`not_found`, `invalid_username`, `rate_limit`, `unavailable`), tombol "Coba Lagi", dan empty state untuk kontribusi/streak — file: `resources/js/pages/wrapped.tsx`, `resources/js/components/wrapped/cards/contributions-card.tsx`, `resources/js/components/wrapped/cards/streak-card.tsx`
+- [x] Tambah tes error username tidak valid (422 + OG title + `noindex`) dan perluas tes OG/empty state — file: `tests/Feature/WrappedControllerTest.php`
+- [x] Verifikasi Fase 6: `npm run build` sukses tanpa warning, `php artisan test` 41 passed (220 assertions), Prettier & ESLint bersih untuk file yang diubah, render live `/u/taylorotwell` menampilkan OG title/description/image benar dengan `period: "year"` dan total `17.329`
 
 ## Sedang dikerjakan
-- [ ] Finalisasi Fase 6: share, OG meta, favicon, judul halaman, error/empty state, lalu build + seluruh tes
+- [ ] Fase 6 sudah tuntas; siap lanjut ke Fase 7 (Dokumentasi)
 
 ## Berikutnya
-- Selesaikan tombol share (Web Share + fallback salin link), meta tag OG, favicon, dan judul halaman
-- Rapikan halaman error dan empty state untuk user tanpa aktivitas
-- Verifikasi `npm run build` dan seluruh tes lulus tanpa warning, lalu commit Fase 6
+- Tulis `README.md`: deskripsi, cara install, cara jalan, env yang dibutuhkan
+- Verifikasi akhir (`npm run build` + `php artisan test`), update `PROGRESS.md` ke status SELESAI
+- Commit terakhir dan `git push` ke `origin main`
 
 ## Asumsi & catatan
 - Akun GitHub terdeteksi via `gh api user`: `monzyyswift`.
@@ -36,7 +41,7 @@ Terakhir diperbarui: 2026-12-06 05:54 WIB
 - Jika `GITHUB_TOKEN` terisi di `.env`, statistik kontribusi, jam commit, dan streak diambil penuh 1 tahun (`period: "year"`) dari GraphQL `contributionsCollection`. Jika token kosong/gagal, otomatis fallback ke Events API (`period: "90_days"`); setiap alasan fallback sekarang dicatat di `storage/logs/laravel.log` (info untuk token kosong, warning untuk error GraphQL).
 - Verifikasi live 2026-12-06: `taylorotwell` via GraphQL menghasilkan `period: "year"` dan total `17.329`, jadi jalur utama bukan fallback. Tes unit menyetel token `null` agar tidak diam-diam memakai token asli dari `.env` atau menembak API GitHub sungguhan.
 - Form di `/` mengirim `POST /generate` untuk validasi server-side lalu redirect ke `/u/{username}` agar URL bisa langsung di-share.
-- `npx tsc --noEmit` menunjukkan error bawaan starter kit hanya pada file auth/welcome yang tidak dipakai (`auth/login.tsx`, `auth/register.tsx`, `auth/reset-password.tsx`, `welcome.tsx`); seluruh file baru/ubah di Fase 2–5 bersih dari error TypeScript.
+- `npx tsc --noEmit` menunjukkan error bawaan starter kit hanya pada file auth/welcome yang tidak dipakai (`auth/login.tsx`, `auth/register.tsx`, `auth/reset-password.tsx`, `welcome.tsx`); seluruh file baru/ubah di Fase 2–6 bersih dari error TypeScript.
 - Desain kartu memakai layout poster `max-w-[430px]` responsif penuh di mobile (`360px`) serta terpusat dengan tombol navigasi samping di tablet (`768px`) dan desktop (`1280px`).
 
 ## Cara menjalankan
