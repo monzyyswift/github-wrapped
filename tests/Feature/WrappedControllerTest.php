@@ -117,4 +117,50 @@ class WrappedControllerTest extends TestCase
             ->where('error.type', 'rate_limit')
         );
     }
+
+    public function test_show_returns_422_error_for_invalid_username_format(): void
+    {
+        $response = $this->get('/u/-invalid-');
+
+        $response->assertStatus(422);
+        $response->assertSee('Gagal Memuat @-invalid- — GitHub Wrapped', false);
+        $response->assertSee('noindex', false);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('wrapped')
+            ->where('wrapped', null)
+            ->where('error.type', 'invalid_username')
+        );
+    }
+
+    public function test_show_includes_og_meta_tags_and_handles_empty_activity_user(): void
+    {
+        Cache::flush();
+        config(['services.github.token' => null]);
+
+        Http::fake([
+            'api.github.com/users/quiet-dev' => Http::response([
+                'login' => 'quiet-dev',
+                'name' => 'Quiet Dev',
+                'avatar_url' => 'https://example.com/quiet.png',
+                'public_repos' => 0,
+                'followers' => 0,
+                'html_url' => 'https://github.com/quiet-dev',
+            ], 200),
+            'api.github.com/users/quiet-dev/repos*' => Http::response([], 200),
+            'api.github.com/users/quiet-dev/events/public*' => Http::response([], 200),
+        ]);
+
+        $response = $this->get('/u/quiet-dev');
+
+        $response->assertStatus(200);
+        $response->assertSee('og:title', false);
+        $response->assertSee('Quiet Dev (@quiet-dev) — GitHub Wrapped', false);
+        $response->assertSee('https://example.com/quiet.png', false);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('wrapped')
+            ->where('wrapped.contributions.total', 0)
+            ->where('wrapped.top_repo', null)
+            ->where('wrapped.persona.title', 'Penjelajah Baru')
+        );
+    }
 }

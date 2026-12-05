@@ -9,10 +9,7 @@ interface CardProps {
 
 export default function StreakCard({ data }: CardProps) {
     const { streak } = data;
-    const periodNote =
-        streak.period === 'year'
-            ? 'Dari kalender kontribusimu setahun penuh'
-            : 'Dari aktivitas publik 90 hari terakhir';
+    const periodNote = streak.period === 'year' ? 'Dari kalender kontribusimu setahun penuh' : 'Dari aktivitas publik 90 hari terakhir';
 
     const dotCount = Math.min(Math.max(streak.longest_days, 0), 14);
 
@@ -55,32 +52,39 @@ export default function StreakCard({ data }: CardProps) {
                 transition={{ duration: 0.35, delay: 0.08 }}
                 className="relative z-10 mt-2 text-2xl font-extrabold text-zinc-100"
             >
-                Streak terpanjangmu bertahan
+                {streak.longest_days > 0 ? 'Streak terpanjangmu bertahan' : 'Belum ada streak yang tercatat'}
             </motion.h2>
 
-            <motion.p
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{
-                    type: 'spring',
-                    stiffness: 180,
-                    damping: 16,
-                    delay: 0.16,
-                }}
-                className="relative z-10 mt-4 text-6xl leading-none font-black tracking-tight text-rose-400 sm:text-7xl"
-            >
-                <AnimatedCounter value={streak.longest_days} duration={1.1} />{' '}
-                <span className="text-4xl sm:text-5xl">hari</span>
-            </motion.p>
+            {streak.longest_days > 0 ? (
+                <>
+                    <motion.p
+                        initial={{ opacity: 0, scale: 0.85 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{
+                            type: 'spring',
+                            stiffness: 180,
+                            damping: 16,
+                            delay: 0.16,
+                        }}
+                        className="relative z-10 mt-4 text-6xl leading-none font-black tracking-tight text-rose-400 sm:text-7xl"
+                    >
+                        <AnimatedCounter value={streak.longest_days} duration={1.1} /> <span className="text-4xl sm:text-5xl">hari</span>
+                    </motion.p>
 
-            <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.25 }}
-                className="relative z-10 mt-2 text-base font-bold text-zinc-200"
-            >
-                berturut-turut tanpa putus
-            </motion.p>
+                    <motion.p
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.25 }}
+                        className="relative z-10 mt-2 text-base font-bold text-zinc-200"
+                    >
+                        berturut-turut tanpa putus
+                    </motion.p>
+                </>
+            ) : (
+                <p className="relative z-10 mt-3 text-sm leading-relaxed text-zinc-300">
+                    Mulai satu commit kecil hari ini, besok lanjut lagi biar rantai streak-mu mulai nyambung!
+                </p>
+            )}
 
             {/* Animated streak chain */}
             <div className="relative z-10 mt-6 flex flex-wrap gap-2">
@@ -107,18 +111,14 @@ export default function StreakCard({ data }: CardProps) {
                     transition={{ duration: 0.35, delay: 0.45 }}
                     className="relative z-10 mt-6 rounded-2xl border border-rose-300/15 bg-white/[0.06] p-4 text-sm text-zinc-200 backdrop-blur-sm"
                 >
-                    <p className="text-[11px] font-semibold tracking-wider text-rose-200/80 uppercase">
-                        Periode rekor
-                    </p>
+                    <p className="text-[11px] font-semibold tracking-wider text-rose-200/80 uppercase">Periode rekor</p>
                     <p className="mt-1 font-bold text-white">
                         {streak.longest_start} s/d {streak.longest_end}
                     </p>
                 </motion.div>
             )}
 
-            <p className="relative z-10 mt-5 text-xs text-zinc-400">
-                {periodNote}
-            </p>
+            <p className="relative z-10 mt-5 text-xs text-zinc-400">{periodNote}</p>
         </div>
     );
 }

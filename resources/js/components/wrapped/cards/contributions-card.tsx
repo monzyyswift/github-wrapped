@@ -8,10 +8,7 @@ interface CardProps {
 
 export default function ContributionsCard({ data }: CardProps) {
     const { contributions, profile } = data;
-    const periodText =
-        contributions.period === 'year'
-            ? `Sepanjang ${profile.year}, kamu udah nyatet`
-            : 'Dalam 90 hari terakhir, kamu nyatet';
+    const periodText = contributions.period === 'year' ? `Sepanjang ${profile.year}, kamu udah nyatet` : 'Dalam 90 hari terakhir, kamu nyatet';
 
     const breakdown = [
         { label: 'Commit', value: contributions.commits },
@@ -62,10 +59,11 @@ export default function ContributionsCard({ data }: CardProps) {
                     <AnimatedCounter value={contributions.total} duration={1.3} />
                 </p>
                 <p className="mt-2 text-lg font-bold text-zinc-200">
-                    {contributions.total > 0
-                        ? 'kontribusi di GitHub'
-                        : 'kontribusi publik yang tercatat'}
+                    {contributions.total > 0 ? 'kontribusi di GitHub' : 'kontribusi publik yang tercatat'}
                 </p>
+                {contributions.total === 0 && (
+                    <p className="mt-2 text-xs text-zinc-400">Belum ada aktivitas publik yang kebaca nih — mungkin lagi sibuk di repo privat?</p>
+                )}
             </motion.div>
 
             <div className="relative z-10 mt-7 grid grid-cols-2 gap-3">
@@ -77,14 +75,9 @@ export default function ContributionsCard({ data }: CardProps) {
                         transition={{ duration: 0.35, delay: 0.32 + idx * 0.08 }}
                         className="rounded-2xl border border-teal-300/15 bg-white/[0.06] p-4 backdrop-blur-sm"
                     >
-                        <p className="text-[11px] font-semibold tracking-wider text-teal-200/80 uppercase">
-                            {item.label}
-                        </p>
+                        <p className="text-[11px] font-semibold tracking-wider text-teal-200/80 uppercase">{item.label}</p>
                         <p className="mt-1 text-2xl font-black text-white">
-                            <AnimatedCounter
-                                value={item.value}
-                                duration={1.0}
-                            />
+                            <AnimatedCounter value={item.value} duration={1.0} />
                         </p>
                     </motion.div>
                 ))}

@@ -12,11 +12,50 @@ export default function PersonaCard({ data }: CardProps) {
     const { persona, profile } = data;
     const [copied, setCopied] = useState(false);
 
+    const copyLink = async (url: string): Promise<boolean> => {
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(url);
+                return true;
+            } catch {
+                // Clipboard permission can be denied; try the legacy fallback below.
+            }
+        }
+
+        const input = document.createElement('textarea');
+        input.value = url;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+
+        const copied = document.execCommand('copy');
+        document.body.removeChild(input);
+
+        return copied;
+    };
+
     const handleShare = async () => {
         const shareUrl = `${window.location.origin}/u/${encodeURIComponent(profile.username)}`;
 
-        if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: `${profile.name} — GitHub Wrapped`,
+                    text: `${persona.badge} ${persona.title}: Lihat kilas balik GitHub @${profile.username}!`,
+                    url: shareUrl,
+                });
+                return;
+            } catch (error) {
+                // User closed the share sheet on purpose; don't copy behind their back.
+                if (error instanceof DOMException && error.name === 'AbortError') {
+                    return;
+                }
+            }
+        }
+
+        if (await copyLink(shareUrl)) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 2000);
         }
@@ -26,7 +65,7 @@ export default function PersonaCard({ data }: CardProps) {
         <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#1a0624] px-6 pt-20 pb-12 text-center text-white">
             {/* Poster celebratory aura */}
             <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-fuchsia-500/25 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
+            <div className="pointer-events-none absolute right-0 -bottom-24 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
 
             <motion.div
                 initial={{ opacity: 0, scale: 0.4, rotate: -15 }}

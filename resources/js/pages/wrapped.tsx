@@ -18,6 +18,17 @@ interface WrappedPageProps {
 
 export default function Wrapped({ username, wrapped, error }: WrappedPageProps) {
     if (error || !wrapped) {
+        const errorHeading =
+            error?.type === 'not_found'
+                ? 'Username nggak ketemu'
+                : error?.type === 'invalid_username'
+                  ? 'Username-nya kurang pas'
+                  : error?.type === 'rate_limit'
+                    ? 'GitHub lagi membatasi akses'
+                    : error?.type === 'unavailable'
+                      ? 'GitHub lagi nggak bisa dihubungi'
+                      : 'Waduh, gagal dibuka';
+
         return (
             <>
                 <Head title={`Gagal Memuat @${username} — GitHub Wrapped`} />
@@ -26,20 +37,28 @@ export default function Wrapped({ username, wrapped, error }: WrappedPageProps) 
                         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
                             <AlertCircle className="h-6 w-6" />
                         </div>
-                        <h1 className="text-2xl font-bold text-white">
-                            Waduh, gagal dibuka
-                        </h1>
+                        <h1 className="text-2xl font-bold text-white">{errorHeading}</h1>
                         <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-                            {error?.message ??
-                                'Data GitHub belum bisa diambil saat ini. Coba sebentar lagi, ya!'}
+                            {error?.message ?? 'Data GitHub belum bisa diambil saat ini. Coba sebentar lagi, ya!'}
                         </p>
-                        <Link
-                            href="/"
-                            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            <span>Coba Username Lain</span>
-                        </Link>
+                        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                            <Link
+                                href="/"
+                                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                                <span>Coba Username Lain</span>
+                            </Link>
+                            {(error?.type === 'rate_limit' || error?.type === 'unavailable') && (
+                                <button
+                                    type="button"
+                                    onClick={() => window.location.reload()}
+                                    className="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700"
+                                >
+                                    Coba Lagi
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </div>
             </>
@@ -58,9 +77,7 @@ export default function Wrapped({ username, wrapped, error }: WrappedPageProps) 
 
     return (
         <>
-            <Head
-                title={`${wrapped.profile.name} (@${wrapped.profile.username}) — GitHub Wrapped`}
-            />
+            <Head title={`${wrapped.profile.name} (@${wrapped.profile.username}) — GitHub Wrapped`} />
             <StoryViewer slides={slides} backHref="/" />
         </>
     );
