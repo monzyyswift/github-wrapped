@@ -117,7 +117,7 @@ export default function TopRepoCard({ data }: CardProps) {
                         rel="noreferrer"
                         className="relative z-10 mt-6 inline-flex w-fit items-center gap-1.5 rounded-2xl border border-sky-400/35 bg-sky-400/20 px-4 py-2.5 text-xs font-bold text-sky-100 transition hover:bg-sky-400/30"
                     >
-                        <span>Lihat di GitHub</span>
+                        <span>Intip di GitHub</span>
                         <ArrowUpRight className="h-4 w-4" />
                     </motion.a>
                 </>
@@ -131,8 +131,8 @@ export default function TopRepoCard({ data }: CardProps) {
                         Belum ada repo publik
                     </h2>
                     <p className="mt-2 text-sm text-zinc-300">
-                        Buat repo publik pertamamu di GitHub biar muncul di
-                        sini tahun depan!
+                        Nanti kalau udah bikin repo publik di GitHub, bakal
+                        muncul di sini!
                     </p>
                 </motion.div>
             )}

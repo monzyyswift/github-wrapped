@@ -10,13 +10,13 @@ export default function ContributionsCard({ data }: CardProps) {
     const { contributions, profile } = data;
     const periodText =
         contributions.period === 'year'
-            ? `Sepanjang tahun ${profile.year}`
-            : 'Dalam 90 hari terakhir';
+            ? `Sepanjang ${profile.year}, kamu udah nyatet`
+            : 'Dalam 90 hari terakhir, kamu nyatet';
 
     const breakdown = [
         { label: 'Commit', value: contributions.commits },
         { label: 'Pull Request', value: contributions.pull_requests },
-        { label: 'Issues', value: contributions.issues },
+        { label: 'Issue', value: contributions.issues },
         { label: 'Hari Aktif', value: contributions.active_days },
     ];
 
@@ -35,7 +35,7 @@ export default function ContributionsCard({ data }: CardProps) {
                 transition={{ duration: 0.35 }}
                 className="relative z-10 text-xs font-extrabold tracking-widest text-teal-300 uppercase"
             >
-                Total Aktivitas
+                Jejak Ngoding
             </motion.p>
 
             <motion.h2
@@ -44,7 +44,7 @@ export default function ContributionsCard({ data }: CardProps) {
                 transition={{ duration: 0.4, delay: 0.08 }}
                 className="relative z-10 mt-2 text-2xl leading-snug font-extrabold text-zinc-100"
             >
-                {periodText}, kamu mencatat
+                {periodText}
             </motion.h2>
 
             <motion.div
@@ -62,7 +62,9 @@ export default function ContributionsCard({ data }: CardProps) {
                     <AnimatedCounter value={contributions.total} duration={1.3} />
                 </p>
                 <p className="mt-2 text-lg font-bold text-zinc-200">
-                    total kontribusi di GitHub
+                    {contributions.total > 0
+                        ? 'kontribusi di GitHub'
+                        : 'kontribusi publik yang tercatat'}
                 </p>
             </motion.div>
 

@@ -31,7 +31,7 @@ export default function IntroCard({ data }: CardProps) {
                 transition={{ duration: 0.4 }}
                 className="relative z-10 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-4 py-1 text-xs font-extrabold tracking-widest text-emerald-300 uppercase"
             >
-                GitHub Wrapped · {periodLabel}
+                Kilas Balik · {periodLabel}
             </motion.span>
 
             <motion.div

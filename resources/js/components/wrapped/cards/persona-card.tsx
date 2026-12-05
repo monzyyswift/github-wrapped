@@ -48,7 +48,7 @@ export default function PersonaCard({ data }: CardProps) {
                 transition={{ duration: 0.35, delay: 0.22 }}
                 className="relative z-10 mt-6 text-xs font-extrabold tracking-widest text-fuchsia-300 uppercase"
             >
-                Persona Developer Kamu
+                Persona Ngodingmu
             </motion.p>
 
             <motion.h2

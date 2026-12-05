@@ -5,15 +5,35 @@ interface CardProps {
     data: WrappedPayload;
 }
 
+const TIMEZONE_LABELS: Record<string, string> = {
+    'Asia/Jakarta': 'WIB',
+    'Asia/Makassar': 'WITA',
+    'Asia/Jayapura': 'WIT',
+    UTC: 'UTC',
+};
+
 function formatHour(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`;
 }
 
+function resolveTimezoneLabel(timezone?: string): string {
+    if (!timezone) {
+        return 'waktu lokal';
+    }
+
+    return TIMEZONE_LABELS[timezone] ?? timezone;
+}
+
 export default function CommitHoursCard({ data }: CardProps) {
-    const { commit_hours } = data;
+    const { commit_hours, profile } = data;
     const maxHourCount = Math.max(...commit_hours.hours, 1);
     const favHour = commit_hours.favorite_hour;
     const hourAngle = favHour !== null ? (favHour % 12) * 30 : 0;
+    const tzLabel = resolveTimezoneLabel(commit_hours.timezone);
+    const periodNote =
+        commit_hours.period === 'year'
+            ? `Dari catatan commit sepanjang ${profile.year}`
+            : 'Dari aktivitas publik 90 hari terakhir';
 
     return (
         <div className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-[#1e0d04] px-6 pt-20 pb-12 text-white">
@@ -27,7 +47,7 @@ export default function CommitHoursCard({ data }: CardProps) {
                 transition={{ duration: 0.35 }}
                 className="relative z-10 text-xs font-extrabold tracking-widest text-amber-300 uppercase"
             >
-                Jam Ngoding Favorit (WIB)
+                Jam Ngoding Favorit ({tzLabel})
             </motion.p>
 
             {favHour !== null ? (
@@ -40,7 +60,7 @@ export default function CommitHoursCard({ data }: CardProps) {
                                 transition={{ duration: 0.35, delay: 0.08 }}
                                 className="text-xl font-bold text-zinc-200"
                             >
-                                Paling produktif jam
+                                Paling sering nge-push jam
                             </motion.h2>
                             <motion.p
                                 initial={{ opacity: 0, scale: 0.85 }}
@@ -54,6 +74,9 @@ export default function CommitHoursCard({ data }: CardProps) {
                                 className="mt-1 text-4xl font-black tracking-tight text-amber-400 sm:text-5xl"
                             >
                                 {formatHour(favHour)}
+                                <span className="ml-2 text-lg font-bold text-amber-200">
+                                    {tzLabel}
+                                </span>
                             </motion.p>
                             <motion.span
                                 initial={{ opacity: 0 }}
@@ -72,13 +95,11 @@ export default function CommitHoursCard({ data }: CardProps) {
                             transition={{ duration: 0.45, delay: 0.15 }}
                             className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/50 bg-amber-500/10 shadow-lg"
                         >
-                            {/* Clock tick marks */}
                             <span className="absolute top-1.5 h-1.5 w-0.5 rounded-full bg-amber-300/70" />
                             <span className="absolute right-1.5 h-0.5 w-1.5 rounded-full bg-amber-300/70" />
                             <span className="absolute bottom-1.5 h-1.5 w-0.5 rounded-full bg-amber-300/70" />
                             <span className="absolute left-1.5 h-0.5 w-1.5 rounded-full bg-amber-300/70" />
 
-                            {/* Hour hand */}
                             <motion.div
                                 initial={{ rotate: -180 }}
                                 animate={{ rotate: hourAngle }}
@@ -91,7 +112,6 @@ export default function CommitHoursCard({ data }: CardProps) {
                                 style={{ originY: '100%' }}
                                 className="absolute bottom-1/2 h-6 w-1 rounded-full bg-amber-300"
                             />
-                            {/* Minute hand */}
                             <motion.div
                                 initial={{ rotate: -360 }}
                                 animate={{ rotate: 0 }}
@@ -108,7 +128,7 @@ export default function CommitHoursCard({ data }: CardProps) {
                     </div>
 
                     {/* 24-hour equalizer bars */}
-                    <div className="relative z-10 mt-8 flex h-28 items-end gap-1">
+                    <div className="relative z-10 mt-7 flex h-28 items-end gap-1">
                         {commit_hours.hours.map((count, hour) => {
                             const heightPct = Math.round(
                                 (count / maxHourCount) * 100,
@@ -118,7 +138,7 @@ export default function CommitHoursCard({ data }: CardProps) {
                             return (
                                 <div
                                     key={hour}
-                                    title={`${formatHour(hour)}: ${count}`}
+                                    title={`${formatHour(hour)} ${tzLabel}: ${count}`}
                                     className="flex h-full flex-1 flex-col items-center justify-end"
                                 >
                                     <motion.div
@@ -148,6 +168,10 @@ export default function CommitHoursCard({ data }: CardProps) {
                         <span>18:00</span>
                         <span>23:00</span>
                     </div>
+
+                    <p className="relative z-10 mt-4 text-xs text-zinc-400">
+                        {periodNote}
+                    </p>
                 </>
             ) : (
                 <motion.div
@@ -156,11 +180,11 @@ export default function CommitHoursCard({ data }: CardProps) {
                     className="relative z-10 mt-4"
                 >
                     <h2 className="text-2xl font-black">
-                        Belum ada pola jam commit
+                        Belum ketebak nih jam favoritnya
                     </h2>
                     <p className="mt-2 text-sm text-zinc-300">
-                        Belum cukup aktivitas commit untuk menebak jam
-                        favoritmu.
+                        Aktivitas commit-nya masih terlalu sepi untuk baca pola
+                        jam ngodingmu.
                     </p>
                 </motion.div>
             )}

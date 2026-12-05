@@ -21,7 +21,7 @@ export default function LanguagesCard({ data }: CardProps) {
                 transition={{ duration: 0.35 }}
                 className="relative z-10 text-xs font-extrabold tracking-widest text-violet-300 uppercase"
             >
-                Bahasa Favorit
+                Bahasa Andalan
             </motion.p>
 
             {topLanguage ? (
@@ -38,7 +38,7 @@ export default function LanguagesCard({ data }: CardProps) {
                         >
                             {topLanguage.name}
                         </span>{' '}
-                        jadi andalanmu
+                        paling sering kamu pakai
                     </motion.h2>
 
                     <motion.p
@@ -47,8 +47,8 @@ export default function LanguagesCard({ data }: CardProps) {
                         transition={{ duration: 0.4, delay: 0.2 }}
                         className="relative z-10 mt-2 text-sm text-zinc-300"
                     >
-                        Distribusi bahasa yang paling sering kamu pakai di repo
-                        publikmu.
+                        Dari semua repo publikmu, ini urutan bahasa yang paling
+                        sering muncul.
                     </motion.p>
 
                     <div className="relative z-10 mt-7 space-y-4">

@@ -126,6 +126,7 @@ class GithubServiceTest extends TestCase
         // Jam favorit: 23 WIB
         $this->assertSame(23, $stats['commit_hours']['favorite_hour']);
         $this->assertSame('Malam', $stats['commit_hours']['favorite_period']);
+        $this->assertSame('Asia/Jakarta', $stats['commit_hours']['timezone']);
 
         // Streak terpanjang: 2026-05-01 s/d 2026-05-03 (3 hari)
         $this->assertSame(3, $stats['streak']['longest_days']);

@@ -32,6 +32,7 @@ export interface WrappedCommitHours {
     favorite_hour: number | null;
     favorite_period: string;
     period: DataPeriod;
+    timezone?: string;
 }
 
 export interface WrappedStreak {

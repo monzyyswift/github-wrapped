@@ -11,10 +11,10 @@ export default function StreakCard({ data }: CardProps) {
     const { streak } = data;
     const periodNote =
         streak.period === 'year'
-            ? 'Dari kalender kontribusi setahun penuh'
-            : 'Berdasarkan aktivitas 90 hari terakhir';
+            ? 'Dari kalender kontribusimu setahun penuh'
+            : 'Dari aktivitas publik 90 hari terakhir';
 
-    const dotCount = Math.min(Math.max(streak.longest_days, 1), 14);
+    const dotCount = Math.min(Math.max(streak.longest_days, 0), 14);
 
     return (
         <div className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-[#1e050f] px-6 pt-20 pb-12 text-white">

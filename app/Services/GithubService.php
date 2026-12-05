@@ -119,6 +119,7 @@ class GithubService
 
         $contributionStats['period'] = $period;
         $commitHours['period'] = $period;
+        $commitHours['timezone'] = self::TIMEZONE;
         $streak['period'] = $period;
 
         $topRepo = $this->computeTopRepo($repos, $activityByRepo);
