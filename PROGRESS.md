@@ -1,8 +1,8 @@
 # PROGRESS
 
 ## Status
-Fase saat ini: 5/Sambungkan data asli (SELESAI)
-Terakhir diperbarui: 2026-12-05 17:49 WIB
+Fase saat ini: 6/Share dan polish
+Terakhir diperbarui: 2026-12-06 05:54 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -17,20 +17,24 @@ Terakhir diperbarui: 2026-12-05 17:49 WIB
 - [x] Buat komponen `AnimatedCounter` dan desain ulang ketujuh kartu dengan palet poster kontras tinggi serta animasi `framer-motion` — file: `resources/js/components/wrapped/animated-counter.tsx`, `resources/js/components/wrapped/cards/*.tsx`
 - [x] Tambah field `timezone` ke `commit_hours` (`GithubService.php` & `wrapped.ts`), hapus hardcode `"WIB"` di `CommitHoursCard` (fallback `"waktu lokal"`), serta humanize copy seluruh kartu agar hangat dan jujur terhadap `period` (`year` vs `90_days`) — file: `app/Services/GithubService.php`, `resources/js/types/wrapped.ts`, `resources/js/components/wrapped/cards/*.tsx`
 - [x] Verifikasi `npm run build`, `php artisan test` (`GithubServiceTest` + `WrappedControllerTest`: 13 passed, 121 assertions), dan uji 2 username GitHub asli berbeda (`taylorotwell`, `monzyyswift`) — file: `tests/Unit/GithubServiceTest.php`
+- [x] Tambah log alasan fallback GraphQL → Events API (token kosong, error koneksi, HTTP error, error GraphQL, collection kosong) dan tes log untuk fallback 401 — file: `app/Services/GithubService.php`, `tests/Unit/GithubServiceTest.php`
+- [x] Verifikasi ulang jalur GraphQL live dengan `taylorotwell` (cache & snapshot dibersihkan): `period = "year"`, total kontribusi `17.329`, commit `6.547`, active days `311`, streak `76` — tidak ada fallback
+- [x] Pastikan tes cache tidak lagi memakai `GITHUB_TOKEN` asli dari `.env` (set token `null` di tes) — file: `tests/Unit/GithubServiceTest.php`
 
 ## Sedang dikerjakan
-- [ ] Menunggu lanjut ke Fase 6 (Share dan polish)
+- [ ] Finalisasi Fase 6: share, OG meta, favicon, judul halaman, error/empty state, lalu build + seluruh tes
 
 ## Berikutnya
-- Tambah meta tag OG dasar, favicon, dan judul halaman yang rapi
-- Pastikan tombol share (`/u/{username}`), halaman error yang ramah, dan empty state untuk user tanpa aktivitas berjalan mulus
-- Verifikasi `npm run build` dan seluruh tes lulus tanpa warning
+- Selesaikan tombol share (Web Share + fallback salin link), meta tag OG, favicon, dan judul halaman
+- Rapikan halaman error dan empty state untuk user tanpa aktivitas
+- Verifikasi `npm run build` dan seluruh tes lulus tanpa warning, lalu commit Fase 6
 
 ## Asumsi & catatan
 - Akun GitHub terdeteksi via `gh api user`: `monzyyswift`.
 - `.gitignore` ditambah aturan `/database/*.sqlite` agar file database SQLite lokal tidak ikut ter-commit.
 - Perhitungan jam commit dan tanggal streak memakai timezone `Asia/Jakarta` dan dikirim di `commit_hours.timezone`; di UI, label zona waktu dipetakan dinamis (`WIB`/`WITA`/`WIT`/`UTC`/nama zona) dengan fallback `"waktu lokal"`.
-- Jika `GITHUB_TOKEN` terisi di `.env`, statistik kontribusi, jam commit, dan streak diambil penuh 1 tahun (`period: "year"`) dari GraphQL `contributionsCollection`. Jika token kosong/gagal, otomatis fallback ke Events API (`period: "90_days"`).
+- Jika `GITHUB_TOKEN` terisi di `.env`, statistik kontribusi, jam commit, dan streak diambil penuh 1 tahun (`period: "year"`) dari GraphQL `contributionsCollection`. Jika token kosong/gagal, otomatis fallback ke Events API (`period: "90_days"`); setiap alasan fallback sekarang dicatat di `storage/logs/laravel.log` (info untuk token kosong, warning untuk error GraphQL).
+- Verifikasi live 2026-12-06: `taylorotwell` via GraphQL menghasilkan `period: "year"` dan total `17.329`, jadi jalur utama bukan fallback. Tes unit menyetel token `null` agar tidak diam-diam memakai token asli dari `.env` atau menembak API GitHub sungguhan.
 - Form di `/` mengirim `POST /generate` untuk validasi server-side lalu redirect ke `/u/{username}` agar URL bisa langsung di-share.
 - `npx tsc --noEmit` menunjukkan error bawaan starter kit hanya pada file auth/welcome yang tidak dipakai (`auth/login.tsx`, `auth/register.tsx`, `auth/reset-password.tsx`, `welcome.tsx`); seluruh file baru/ubah di Fase 2–5 bersih dari error TypeScript.
 - Desain kartu memakai layout poster `max-w-[430px]` responsif penuh di mobile (`360px`) serta terpusat dengan tombol navigasi samping di tablet (`768px`) dan desktop (`1280px`).
