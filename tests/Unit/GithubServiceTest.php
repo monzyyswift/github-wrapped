@@ -8,6 +8,7 @@ use App\Services\GithubService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class GithubServiceTest extends TestCase
@@ -144,6 +145,7 @@ class GithubServiceTest extends TestCase
     public function test_get_wrapped_caches_and_stores_snapshot_in_database(): void
     {
         Cache::flush();
+        config(['services.github.token' => null]);
 
         Http::fake([
             'api.github.com/users/octocat' => Http::response([
@@ -325,6 +327,7 @@ class GithubServiceTest extends TestCase
     {
         Cache::flush();
         config(['services.github.token' => 'ghp_invalid_token']);
+        Log::spy();
 
         Http::fake([
             'api.github.com/users/fallback-user' => Http::response([
@@ -352,5 +355,11 @@ class GithubServiceTest extends TestCase
         $this->assertSame('90_days', $stats['period']);
         $this->assertSame('90_days', $stats['contributions']['period']);
         $this->assertSame(2, $stats['contributions']['total']);
+
+        Log::shouldHaveReceived('warning')->withArgs(
+            fn (string $message, array $context): bool => str_contains($message, 'GraphQL HTTP error')
+                && ($context['status'] ?? null) === 401
+                && ($context['username'] ?? null) === 'fallback-user'
+        );
     }
 }

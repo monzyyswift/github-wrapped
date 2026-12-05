@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Fetches public GitHub data, computes Wrapped statistics, and caches results.
@@ -69,9 +70,15 @@ class GithubService
 
             $profile = $this->fetchProfile($cleanUsername);
             $repos = $this->fetchRepositories($cleanUsername);
-            $graphqlCollection = $this->hasToken()
-                ? $this->fetchContributionsGraphQL($cleanUsername, $targetYear)
-                : null;
+            if ($this->hasToken()) {
+                $graphqlCollection = $this->fetchContributionsGraphQL($cleanUsername, $targetYear);
+            } else {
+                Log::info('GithubService: GITHUB_TOKEN is not configured; falling back to Events API (90_days).', [
+                    'username' => $cleanUsername,
+                    'year' => $targetYear,
+                ]);
+                $graphqlCollection = null;
+            }
             $events = $graphqlCollection === null ? $this->fetchPublicEvents($cleanUsername) : [];
 
             $payload = $this->calculateStats($profile, $repos, $events, $targetYear, $graphqlCollection);
@@ -319,7 +326,13 @@ class GithubService
                     'to' => $to,
                 ],
             ]);
-        } catch (ConnectionException) {
+        } catch (ConnectionException $exception) {
+            Log::warning('GithubService: GraphQL connection error; falling back to Events API.', [
+                'username' => $username,
+                'year' => $year,
+                'error' => $exception->getMessage(),
+            ]);
+
             return null;
         }
 
@@ -328,6 +341,13 @@ class GithubService
         }
 
         if ($response->failed()) {
+            Log::warning('GithubService: GraphQL HTTP error; falling back to Events API.', [
+                'username' => $username,
+                'year' => $year,
+                'status' => $response->status(),
+                'body' => $response->json('message') ?? $response->status(),
+            ]);
+
             return null;
         }
 
@@ -340,12 +360,26 @@ class GithubService
                 }
             }
 
+            Log::warning('GithubService: GraphQL returned errors; falling back to Events API.', [
+                'username' => $username,
+                'year' => $year,
+                'errors' => $errors,
+            ]);
+
             return null;
         }
 
         $collection = $body['data']['user']['contributionsCollection'] ?? null;
+        if (! is_array($collection)) {
+            Log::warning('GithubService: GraphQL missing contributionsCollection; falling back to Events API.', [
+                'username' => $username,
+                'year' => $year,
+            ]);
 
-        return is_array($collection) ? $collection : null;
+            return null;
+        }
+
+        return $collection;
     }
 
     private function client(): PendingRequest
