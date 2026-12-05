@@ -1,8 +1,8 @@
 # PROGRESS
 
 ## Status
-Fase saat ini: 3/Kerangka story cards (SELESAI)
-Terakhir diperbarui: 2026-12-05 15:35 WIB
+Fase saat ini: 4/Desain dan animasi tiap kartu (SELESAI)
+Terakhir diperbarui: 2026-12-05 15:50 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -14,14 +14,16 @@ Terakhir diperbarui: 2026-12-05 15:35 WIB
 - [x] Buat halaman utama (`home.tsx`) dengan form input username, validasi, tombol Generate, state loading, serta tipe TypeScript (`wrapped.ts`) — file: `resources/js/pages/home.tsx`, `resources/js/types/wrapped.ts`
 - [x] Buat komponen `StoryViewer` (navigasi tap kiri/kanan, swipe mobile, keyboard Arrow/Space/P, progress bar 7 segmen, auto-advance, pause saat ditahan) — file: `resources/js/components/wrapped/story-viewer.tsx`
 - [x] Buat 7 komponen story card terpisah (`IntroCard`, `ContributionsCard`, `LanguagesCard`, `CommitHoursCard`, `StreakCard`, `TopRepoCard`, `PersonaCard`) dan integrasikan ke `wrapped.tsx` — file: `resources/js/components/wrapped/cards/*.tsx`, `resources/js/pages/wrapped.tsx`
+- [x] Buat komponen `AnimatedCounter` dan desain ulang ketujuh kartu dengan palet poster kontras tinggi serta animasi `framer-motion` (counter naik, bar bahasa tumbuh, jarum jam analog berputar + equalizer 24 jam, streak dot chain, ikon beranimasi) — file: `resources/js/components/wrapped/animated-counter.tsx`, `resources/js/components/wrapped/cards/*.tsx`
 - [x] Verifikasi `npm run build` sukses dan `php artisan test` lulus (`GithubServiceTest` + `WrappedControllerTest`: 13 passed, 120 assertions) — file: `tests/Feature/WrappedControllerTest.php`
 
 ## Sedang dikerjakan
-- [ ] Menunggu lanjut ke Fase 4 (Desain dan animasi tiap kartu)
+- [ ] Menunggu lanjut ke Fase 5 (Sambungkan data asli & humanize copy)
 
 ## Berikutnya
-- Beri palet warna dan animasi masuk khas tiap kartu dengan `framer-motion` (counter naik, bar tumbuh, jam/grafik beranimasi, dll)
-- Tingkatkan tipografi tebal bergaya poster dan kontras tinggi yang tetap rapi di lebar 360px, 768px, dan 1280px
+- Pastikan seluruh kartu terhubung penuh ke data asli dari backend tanpa dummy tersisa
+- Poles copy tiap kartu agar hangat, ringan, dan natural dalam Bahasa Indonesia (serta jujur terhadap `period`: `year` vs `90_days`)
+- Uji dengan minimal 2 username GitHub asli berbeda
 
 ## Asumsi & catatan
 - Akun GitHub terdeteksi via `gh api user`: `monzyyswift`.
@@ -29,7 +31,8 @@ Terakhir diperbarui: 2026-12-05 15:35 WIB
 - Perhitungan jam commit dan tanggal streak memakai timezone `Asia/Jakarta`.
 - Jika `GITHUB_TOKEN` terisi di `.env`, statistik kontribusi, jam commit, dan streak diambil penuh 1 tahun (`period: "year"`) dari GraphQL `contributionsCollection`. Jika token kosong/gagal, otomatis fallback ke Events API (`period: "90_days"`).
 - Form di `/` mengirim `POST /generate` untuk validasi server-side lalu redirect ke `/u/{username}` agar URL bisa langsung di-share.
-- `npx tsc --noEmit` menunjukkan error bawaan starter kit hanya pada file auth/welcome yang tidak dipakai (`auth/login.tsx`, `auth/register.tsx`, `auth/reset-password.tsx`, `welcome.tsx`); seluruh file baru/ubah di Fase 2 & 3 bersih dari error TypeScript.
+- `npx tsc --noEmit` menunjukkan error bawaan starter kit hanya pada file auth/welcome yang tidak dipakai (`auth/login.tsx`, `auth/register.tsx`, `auth/reset-password.tsx`, `welcome.tsx`); seluruh file baru/ubah di Fase 2–4 bersih dari error TypeScript.
+- Desain kartu memakai layout poster `max-w-[430px]` responsif penuh di mobile (`360px`) serta terpusat dengan tombol navigasi samping di tablet (`768px`) dan desktop (`1280px`).
 
 ## Cara menjalankan
 - Install: `composer install && npm install`

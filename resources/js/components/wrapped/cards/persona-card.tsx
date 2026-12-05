@@ -1,5 +1,6 @@
 import { WrappedPayload } from '@/types/wrapped';
 import { Link } from '@inertiajs/react';
+import { motion } from 'framer-motion';
 import { Check, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -22,26 +23,62 @@ export default function PersonaCard({ data }: CardProps) {
     };
 
     return (
-        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-fuchsia-950 via-purple-950 to-zinc-950 px-7 pt-20 pb-14 text-center text-white">
-            <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-white/15 bg-white/10 text-4xl shadow-lg">
+        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#1a0624] px-6 pt-20 pb-12 text-center text-white">
+            {/* Poster celebratory aura */}
+            <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-fuchsia-500/25 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
+
+            <motion.div
+                initial={{ opacity: 0, scale: 0.4, rotate: -15 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                transition={{
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 14,
+                    delay: 0.1,
+                }}
+                className="relative z-10 flex h-24 w-24 items-center justify-center rounded-3xl border border-fuchsia-300/30 bg-white/10 text-5xl shadow-2xl backdrop-blur-sm"
+            >
                 {persona.badge}
-            </div>
+            </motion.div>
 
-            <p className="mt-6 text-xs font-semibold tracking-wider text-fuchsia-300 uppercase">
+            <motion.p
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.22 }}
+                className="relative z-10 mt-6 text-xs font-extrabold tracking-widest text-fuchsia-300 uppercase"
+            >
                 Persona Developer Kamu
-            </p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight">
-                {persona.title}
-            </h2>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-zinc-300">
-                {persona.tagline}
-            </p>
+            </motion.p>
 
-            <div className="mt-8 flex w-full flex-col gap-3">
+            <motion.h2
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.3 }}
+                className="relative z-10 mt-2 text-3xl leading-tight font-black tracking-tight sm:text-4xl"
+            >
+                {persona.title}
+            </motion.h2>
+
+            <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.45, delay: 0.4 }}
+                className="relative z-10 mt-3 max-w-xs text-sm leading-relaxed text-zinc-200"
+            >
+                {persona.tagline}
+            </motion.p>
+
+            <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.5 }}
+                className="relative z-10 mt-8 flex w-full flex-col gap-3"
+            >
                 <button
                     type="button"
                     onClick={handleShare}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm font-black text-zinc-950 shadow-lg transition hover:bg-zinc-200 active:scale-[0.99]"
                 >
                     {copied ? (
                         <>
@@ -58,11 +95,11 @@ export default function PersonaCard({ data }: CardProps) {
 
                 <Link
                     href="/"
-                    className="flex w-full items-center justify-center rounded-2xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                    className="flex w-full items-center justify-center rounded-2xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10"
                 >
                     Cek Username Lain
                 </Link>
-            </div>
+            </motion.div>
         </div>
     );
 }
