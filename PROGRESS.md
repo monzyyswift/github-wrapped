@@ -1,8 +1,8 @@
 # PROGRESS
 
 ## Status
-Fase saat ini: 6/Share dan polish (SELESAI)
-Terakhir diperbarui: 2026-12-06 05:58 WIB
+Fase saat ini: 7/Dokumentasi (SELESAI — proyek selesai)
+Terakhir diperbarui: 2026-12-06 10:11 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -25,14 +25,14 @@ Terakhir diperbarui: 2026-12-06 05:58 WIB
 - [x] Rapikan halaman error: judul spesifik per tipe error (`not_found`, `invalid_username`, `rate_limit`, `unavailable`), tombol "Coba Lagi", dan empty state untuk kontribusi/streak — file: `resources/js/pages/wrapped.tsx`, `resources/js/components/wrapped/cards/contributions-card.tsx`, `resources/js/components/wrapped/cards/streak-card.tsx`
 - [x] Tambah tes error username tidak valid (422 + OG title + `noindex`) dan perluas tes OG/empty state — file: `tests/Feature/WrappedControllerTest.php`
 - [x] Verifikasi Fase 6: `npm run build` sukses tanpa warning, `php artisan test` 41 passed (220 assertions), Prettier & ESLint bersih untuk file yang diubah, render live `/u/taylorotwell` menampilkan OG title/description/image benar dengan `period: "year"` dan total `17.329`
+- [x] Tulis `README.md`: deskripsi, fitur, stack, kebutuhan, instalasi, cara menjalankan, halaman, tes, dan bagian "Keterbatasan yang diketahui" (label zona waktu mengikuti server `Asia/Jakarta`, serta fallback 90 hari tanpa `GITHUB_TOKEN`) — file: `README.md`
+- [x] Verifikasi akhir Fase 7: `npm run build` sukses dan `php artisan test` 41 passed (220 assertions) — tidak ada error/warning build atau tes
 
 ## Sedang dikerjakan
-- [ ] Fase 6 sudah tuntas; siap lanjut ke Fase 7 (Dokumentasi)
+- [ ] Tidak ada — seluruh Fase 0–7 selesai
 
 ## Berikutnya
-- Tulis `README.md`: deskripsi, cara install, cara jalan, env yang dibutuhkan
-- Verifikasi akhir (`npm run build` + `php artisan test`), update `PROGRESS.md` ke status SELESAI
-- Commit terakhir dan `git push` ke `origin main`
+- Tidak ada. Proyek selesai dan siap dipakai/dibagikan.
 
 ## Asumsi & catatan
 - Akun GitHub terdeteksi via `gh api user`: `monzyyswift`.
