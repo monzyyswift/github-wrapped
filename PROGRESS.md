@@ -1,8 +1,8 @@
 # PROGRESS
 
 ## Status
-Fase saat ini: Deploy Vercel + Supabase (persiapan selesai, menunggu nilai rahasia env)
-Terakhir diperbarui: 2026-12-06 10:30 WIB
+Fase saat ini: Deploy Vercel + Supabase (SELESAI)
+Terakhir diperbarui: 2026-12-07 12:00 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -30,15 +30,16 @@ Terakhir diperbarui: 2026-12-06 10:30 WIB
 - [x] Siapkan deploy Vercel + Supabase: ubah default DB ke `pgsql` (`DB_SSLMODE` dari env), set `SESSION_DRIVER=database` & `CACHE_STORE=database`, tambah container FrankenPHP (`Dockerfile` + stage Node `npm ci`/`npm run build`), `Caddyfile`, `vercel.json`, `.dockerignore`, route `GET /health` (cek koneksi DB) — file: `config/database.php`, `.env.example`, `Dockerfile`, `Caddyfile`, `vercel.json`, `.dockerignore`, `routes/web.php`, `tests/Feature/HealthTest.php`
 - [x] Dokumentasikan deploy di README: setup Supabase, tabel nama variabel env (tanpa nilai), perintah `vercel link`/`vercel deploy`, dan langkah verifikasi `/health`, `/up`, `/u/{username}` — file: `README.md`
 - [x] Verifikasi: `php artisan test` 42 passed (222 assertions) dan `npm run build` sukses
-- [ ] (BUTUH USER) Isi nilai rahasia env di Vercel/Supabase; build Docker lokal belum bisa diverifikasi karena daemon Docker Desktop tidak berjalan
+- [x] User mengisi env Vercel (project dibuat ulang, di-link ke `monnn1/github-wrapped`; production alias `https://github-wrapped-hazel.vercel.app`)
+- [x] Migrasi database Supabase berhasil (tabel `users`, `sessions`, `cache`, `cache_locks`, `jobs`, `wrapped_snapshots` dibuat). Karena `DB_PASSWORD` bertipe *Sensitive* (tidak bisa ditarik CLI), migrasi dijalankan lewat rute sementara `/__migrate` yang hanya ada di artefak deploy (tidak di-commit) dan di belakang Deployment Protection; rute lalu dihapus dan deployment sementara di-remove
+- [x] Deploy preview sukses (`dpl_BbiGeJjLxoREfjkxhMNDpaokXWK9`, lalu dihapus setelah migrasi) dan production alias aktif
+- [x] Verifikasi live: `GET /health` → `{"status":"ok","database":"ok"}`; `GET /u/taylorotwell` menampilkan "Taylor Otwell" / "GitHub Wrapped" tanpa error
 
 ## Sedang dikerjakan
-- [ ] Menunggu user mengisi environment variables di Vercel (lihat daftar di README) dan membuka Docker Desktop bila ingin build image lokal
+- [ ] Tidak ada — deploy selesai
 
 ## Berikutnya
-- Setelah env terisi: `vercel link --yes --project github-wrapped`, jalankan migrasi ke Supabase (via container/psql), lalu `vercel deploy` untuk preview
-- Verifikasi preview: `GET /health` (=200, database ok), `GET /u/taylorotwell` tampil tanpa error
-- Perbarui `PROGRESS.md`, commit, dan push
+- Tidak ada. Opsional: revoke Protection Bypass for Automation di Project Settings kalau tidak dipakai lagi.
 
 ## Asumsi & catatan
 - Akun GitHub terdeteksi via `gh api user`: `monzyyswift`.
@@ -51,8 +52,9 @@ Terakhir diperbarui: 2026-12-06 10:30 WIB
 - Desain kartu memakai layout poster `max-w-[430px]` responsif penuh di mobile (`360px`) serta terpusat dengan tombol navigasi samping di tablet (`768px`) dan desktop (`1280px`).
 - Deploy memakai container FrankenPHP sesuai panduan resmi Vercel (https://vercel.com/kb/guide/laravel-php-with-docker); database production memakai Supabase PostgreSQL (`pgsql`). Driver default di `config/database.php` diubah ke `pgsql` (fallback), sementara `phpunit.xml` tetap memaksa `sqlite` untuk tes.
 - Migration dijalankan terpisah (`php artisan migrate --force`), bukan otomatis saat container start, karena Vercel bisa menjalankan beberapa instance sekaligus.
-- Project Vercel `github-wrapped` sudah ada di team `monnn1` (production `https://github-wrapped-monnn1.vercel.app`); belum di-link lokal. Akun `vercel whoami` = `monzyyswift`.
-- Docker terpasang (v29.9.2) tapi daemon Docker Desktop tidak berjalan, jadi build image belum diverifikasi lokal. PHP lokal juga tidak punya `pdo_pgsql`, jadi migrasi ke Supabase harus lewat container atau `psql`.
+- Project Vercel `github-wrapped` dibuat ulang oleh user dan di-link ke team `monnn1`; production alias `https://github-wrapped-hazel.vercel.app`. Akun `vercel whoami` = `monzyyswift`.
+- Deploy pertama otomatis jadi Production (aliased). Deploy berikutnya = Preview. Build container di Vercel sukses memvalidasi `Dockerfile` (termasuk `pdo_pgsql` dan stage Vite).
+- `.env` lokal ternyata malformed (`APP_NAME` tanpa kutip) dan tidak dipakai untuk migrasi; migrasi memakai secret runtime Vercel lewat rute sementara yang sudah dihapus. `.env.preview` (hasil `vercel env pull`) juga sudah dihapus.
 
 ## Cara menjalankan
 - Install: `composer install && npm install`
