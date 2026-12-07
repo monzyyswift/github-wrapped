@@ -2,7 +2,7 @@
 
 ## Status
 Fase saat ini: Deploy Vercel + Supabase (SELESAI)
-Terakhir diperbarui: 2026-12-07 12:00 WIB
+Terakhir diperbarui: 2026-12-07 17:26 WIB
 
 ## Selesai
 - [x] Cek scaffold Laravel + React starter kit (`Laravel 12.75.0`, `Node v24.20.0`, `npm run build` sukses) — file: `package.json`, `.gitignore`
@@ -34,6 +34,8 @@ Terakhir diperbarui: 2026-12-07 12:00 WIB
 - [x] Migrasi database Supabase berhasil (tabel `users`, `sessions`, `cache`, `cache_locks`, `jobs`, `wrapped_snapshots` dibuat). Karena `DB_PASSWORD` bertipe *Sensitive* (tidak bisa ditarik CLI), migrasi dijalankan lewat rute sementara `/__migrate` yang hanya ada di artefak deploy (tidak di-commit) dan di belakang Deployment Protection; rute lalu dihapus dan deployment sementara di-remove
 - [x] Deploy preview sukses (`dpl_BbiGeJjLxoREfjkxhMNDpaokXWK9`, lalu dihapus setelah migrasi) dan production alias aktif
 - [x] Verifikasi live: `GET /health` → `{"status":"ok","database":"ok"}`; `GET /u/taylorotwell` menampilkan "Taylor Otwell" / "GitHub Wrapped" tanpa error
+- [x] Perbaiki mixed content (situs putih, aset `/build/assets/*` dimuat via `http://`): trust proxy Vercel di `bootstrap/app.php` (`trustProxies(at: '*')`) dan paksa `URL::forceScheme('https')` saat `APP_ENV=production` di `AppServiceProvider`; tambah tes proxy + force https — file: `bootstrap/app.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/HttpsSchemeTest.php`
+- [x] Verifikasi ulang setelah `vercel deploy --prod` (`dpl_6ZWJ364jtr4mPLSWm6ZFZDrD6KNF`, alias `github-wrapped-hazel.vercel.app`): semua aset di `/` dan `/u/taylorotwell` memakai `https://` (0 URL `http://`), CSS/JS termuat dengan isi nyata, kedua halaman punya root React + data Inertia dan tidak menampilkan Server Error; `php artisan test` 44 passed (225 assertions)
 
 ## Sedang dikerjakan
 - [ ] Tidak ada — deploy selesai
@@ -55,6 +57,7 @@ Terakhir diperbarui: 2026-12-07 12:00 WIB
 - Project Vercel `github-wrapped` dibuat ulang oleh user dan di-link ke team `monnn1`; production alias `https://github-wrapped-hazel.vercel.app`. Akun `vercel whoami` = `monzyyswift`.
 - Deploy pertama otomatis jadi Production (aliased). Deploy berikutnya = Preview. Build container di Vercel sukses memvalidasi `Dockerfile` (termasuk `pdo_pgsql` dan stage Vite).
 - `.env` lokal ternyata malformed (`APP_NAME` tanpa kutip) dan tidak dipakai untuk migrasi; migrasi memakai secret runtime Vercel lewat rute sementara yang sudah dihapus. `.env.preview` (hasil `vercel env pull`) juga sudah dihapus.
+- Mixed content di production diperbaiki dengan `trustProxies(at: '*')` (Vercel adalah proxy) plus `URL::forceScheme('https')` hanya saat `APP_ENV=production`, sehingga URL aset `@vite` dan `url()` selalu https. Di lokal/testing skema tidak dipaksa.
 
 ## Cara menjalankan
 - Install: `composer install && npm install`
